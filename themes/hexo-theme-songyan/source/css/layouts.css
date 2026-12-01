@@ -493,21 +493,6 @@
   color: var(--ink);
 }
 
-/* 桌面竖排：右起成列，一句一列，过片空出一段留白；窄屏仍为横排 */
-@media (min-width: 1024px) {
-  .post-ci__body--vertical {
-    writing-mode: vertical-rl;
-    text-orientation: mixed;
-    height: var(--ci-column-height);
-    max-width: none;
-    margin: 0 auto;
-    flex-shrink: 0;
-    text-align: start;
-    line-height: var(--leading-verse-columns);
-    letter-spacing: var(--tracking-verse);
-  }
-}
-
 /* 落花：全篇只此一瓣淡胭脂，隔在作者名与题笺之间 */
 .post-ci__petal {
   display: block;

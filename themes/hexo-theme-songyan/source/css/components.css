@@ -63,7 +63,7 @@
   font-size: var(--text-nav);
   font-weight: 500;
   letter-spacing: var(--tracking-display);
-  color: var(--ink-secondary);
+  color: var(--ink);
   white-space: nowrap;
   padding-bottom: var(--space-1);
   background: var(--rain-thread-h-celadon) no-repeat 0 100% / 0 1px;

@@ -1170,20 +1170,15 @@ function initChronoRail() {
   document.fonts.ready.then(refreshLayout);
 }
 
-/**
- * 诗词竖排列锁页：
- * 1. 题头停靠到正文锚点后，锁住整页纵向滚动
- * 2. 滚轮改为逐列揭示（整列自下上升入），顺序右起
- * 3. 全部列与竖排落款入场后解锁，继续下滑到页脚
- * 4. prefers-reduced-motion / 窄屏 / 无竖排舞台时直接全显
- */
+// 竖排正文进入视口后自动逐列播放，整页保持原生滚动。
 function initCiColumnEntrance() {
   const stage = document.querySelector('[data-ci-columns]');
   if (!stage || !('IntersectionObserver' in window) ||
       !window.matchMedia('(min-width: 1024px) and (prefers-reduced-motion: no-preference)').matches) return;
 
   const items = stage.querySelectorAll('.post-ci__verses:not(.post-ci__verses--horizontal) > p');
-  items.forEach((item, index) => item.style.setProperty('--ci-enter-delay', `${index * 140}ms`));
+  const delay = Math.min(140, 1400 / Math.max(1, items.length - 1));
+  items.forEach((item, index) => item.style.setProperty('--ci-enter-delay', `${Math.round(index * delay)}ms`));
   stage.classList.add('is-column-enhanced');
 
   const observer = new IntersectionObserver(entries => {

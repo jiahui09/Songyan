@@ -270,32 +270,73 @@
 }
 .reading-page .post-signature--ci .seal--signature { grid-area: 1 / 2 / span 2; transform: none; }
 
-@media (min-width: 1024px) {
-  .reading-page .post-ci__body--vertical {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0;
-    height: auto;
+.reading-page .post-ci__verses > blockquote {
+  max-inline-size: 34rem;
+  margin: var(--space-6) auto;
+  padding-inline: var(--space-4);
+  border-inline-start: 1px solid var(--line);
+  color: var(--ink-secondary);
+  font-size: var(--text-sm);
+  text-align: start;
+}
+
+/* 诗题沿用正文宋体，数字和汉字使用同一字体栈。 */
+.reading-page .post-ci .post-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.75rem, 4vw, 3rem);
+  font-weight: 500;
+  letter-spacing: .12em;
+}
+
+@media screen and (min-width: 1024px) {
+  .reading-page .reading-scene--vertical-ci {
+    display: grid;
+    grid-template-columns: max-content minmax(0, auto);
+    grid-template-areas: "signature verses";
+    align-items: start;
+    justify-content: center;
+    column-gap: var(--space-6);
   }
-  .reading-page .post-ci__body--vertical > .post-ci__verses {
+  .reading-scene--vertical-ci > .reading-body-anchor { grid-area: verses; min-width: 0; }
+  .reading-page .post-ci .reading-scene--vertical-ci > .post-ending {
+    grid-area: signature;
+    margin: 0;
+  }
+  .reading-page .post-ci__body--vertical { max-width: 100%; }
+  .reading-page .post-ci__body--vertical > .post-ci__verses:not(.post-ci__verses--horizontal) {
     display: flex;
-    flex-direction: column;
-    max-height: var(--ci-column-height);
+    flex-wrap: wrap;
+    justify-content: safe center;
+    direction: rtl;
+    row-gap: var(--space-8);
+  }
+  .reading-page .post-ci__body--vertical > .post-ci__verses > * { direction: ltr; }
+  .reading-page .post-ci__body--vertical > .post-ci__verses > :not(p) {
+    flex: 0 0 100%;
+    min-width: 0;
+    text-align: center;
+  }
+  .reading-page .post-ci__body--vertical > .post-ci__verses > blockquote {
+    flex: 1 0 100%;
+    margin: 0;
+    max-inline-size: none;
   }
   .reading-page .post-ci__body--vertical > .post-ci__verses > p {
     margin: 0;
     padding: 0;
-    block-size: var(--ci-column-pitch);
-    inline-size: auto;
-    align-self: stretch;
-    flex: 0 0 auto;
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    text-align: start;
+    min-block-size: var(--ci-column-pitch);
+    max-inline-size: var(--ci-column-height);
     line-height: var(--ci-column-pitch);
     letter-spacing: var(--tracking-verse-vertical);
   }
   .reading-page .post-ci__body--vertical > .post-ci__verses > p[data-stanza-start] {
-    margin: 0 var(--ci-stanza-column-gap) 0 0;
+    margin: 0 calc(var(--ci-stanza-column-gap) * .7) 0 0;
   }
+  .reading-page .post-ci__body--vertical .ci-inline-upright { text-combine-upright: all; }
+  .reading-page .post-ci__body--vertical .ci-punctuation { letter-spacing: normal; }
   /* 竖排落款：姓名+题笺一列，日期+印章另开一列 */
   .reading-page .post-ending--vertical > .post-signature--vertical {
     display: flex;
@@ -306,7 +347,7 @@
     padding: 0 0 calc(var(--space-8) + var(--ci-seal-size));
     height: auto;
     writing-mode: vertical-rl;
-    margin: var(--space-10) 0 0 auto;
+    margin: 0;
   }
   .reading-page .post-ending--vertical > .post-signature--vertical .post-signature__meta {
     display: block;

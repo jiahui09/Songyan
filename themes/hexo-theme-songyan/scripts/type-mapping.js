@@ -41,15 +41,21 @@ hexo.extend.filter.register('after_post_render', function (data) {
   if (data.type !== 'ci' || typeof data.content !== 'string') return data;
   const split = Number(data.stanza_break);
   let paragraph = 0;
-  data.content = data.content.replace(/<p(?:\s[^>]*)?>/g, function (opening) {
+  let quoteDepth = 0;
+  data.content = data.content.replace(/<\/?blockquote\b[^>]*>|<p(?:\s[^>]*)?>/gi, function (opening) {
+    if (/^<blockquote/i.test(opening)) quoteDepth++;
+    if (/^<\/blockquote/i.test(opening)) quoteDepth--;
+    if (quoteDepth > 0 || !/^<p[\s>]/i.test(opening)) return opening;
     const starts = Number.isInteger(split) && split > 0 && paragraph === split;
     paragraph++;
     return starts ? opening.replace(/>$/, ' data-stanza-start="true">') : opening;
   });
   data.content = data.content.replace(/<span\b([^>]*\bclass=["'][^"']*\brhyme-dot\b[^"']*["'][^>]*)>([\s\S]*?)<\/span>/gi, '$2');
   data.content = data.content.replace(/(<p(?:\s[^>]*)?>)([\s\S]*?)(<\/p>)/g, function (_, opening, content, closing) {
-    return opening + content.replace(/(<[^>]+>|&(?:#\d+|#x[\da-f]+|[a-z][\da-z]*);)|([，。！？；：、“”‘’（）《》〈〉「」『』【】〔〕…—,.!?;:])/gi, function (match, markup, punctuation) {
-      return markup || '<span class="ci-punctuation">' + punctuation + '</span>';
+    return opening + content.replace(/(<[^>]+>|&(?:#\d+|#x[\da-f]+|[a-z][\da-z]*);)|([，。！？；：、“”‘’（）《》〈〉「」『』【】〔〕…—,.!?;:])|((?<![a-z\d])[\da-z]{2}(?![a-z\d]))/gi, function (match, markup, punctuation, upright) {
+      if (markup) return markup;
+      const className = upright ? 'ci-inline-upright' : 'ci-punctuation';
+      return '<span class="' + className + '">' + match + '</span>';
     }) + closing;
   });
   if (data.horizontal_sentence_lines === true) {

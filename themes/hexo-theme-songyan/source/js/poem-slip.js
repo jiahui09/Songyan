@@ -127,7 +127,8 @@ function collectPoemSlipData() {
   const authorEl = document.querySelector('.post-signature__author');
   const dateEl = document.querySelector('.post-signature__mark time, .post-signature__meta time, .reading-mast__meta time');
   const body = document.querySelector('[data-ci-body]');
-  const horizontal = getComputedStyle(body).writingMode === 'horizontal-tb';
+  const vertical = body.classList.contains('post-ci__body--vertical') && matchMedia('(min-width: 1024px)').matches;
+  const horizontal = !vertical;
   const lineEls = body.querySelectorAll(horizontal
     ? '.post-ci__verses:not(.post-ci__verses--vertical) > p'
     : '.post-ci__verses:not(.post-ci__verses--horizontal) > p');
