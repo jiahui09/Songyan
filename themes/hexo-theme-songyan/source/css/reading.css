@@ -649,8 +649,12 @@
       scroll-snap-align: start;
       scroll-snap-stop: always;
       scroll-margin-top: calc(var(--header-dock-height) + var(--reading-dock-height));
+    }
+
+    /* 竖排落款与正文共用封面下方的留白，保持同一顶线。 */
+    .reading-body-anchor,
+    .reading-page .reading-scene--vertical-ci > .post-ending--vertical {
       padding-top: var(--space-12);
-      /* 正文长度自然展开，阅读场景最小高度由外层统一承担。 */
     }
 
     .reading-dock-page .post-ci__header,
