@@ -642,7 +642,16 @@ html.story-flow .reading-mast__cluster > :is(.post-ci__cipai-badge, .post-detail
 html.story-flow .reading-mast__cluster > .page-about__tagline { position: static; }
 html.story-flow .reading-body-anchor { scroll-snap-align: none; }
 
-.reading-page .post-ending { display: flow-root; }
+/* 封面停靠完成后，正文和落款共用页面的原生滚动。 */
+html.post-native-scroll:root { scroll-snap-type: none; }
+
+.reading-page .post-ending {
+  display: flow-root;
+  scroll-snap-align: none;
+  scroll-snap-stop: normal;
+}
+
+.reading-page .post-ending .post-signature { scroll-snap-align: none; }
 .reading-page .post-ci__verses--vertical { display: none; }
 @media screen and (min-width: 1024px) {
   .reading-page .post-ci__body--vertical > .post-ci__verses--horizontal { display: none; }

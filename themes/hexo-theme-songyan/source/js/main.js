@@ -532,8 +532,11 @@ function initCoverScroll() {
   }
 
   function updateScene() {
-    const reading = enabled && window.scrollY > dockY() + mast.getBoundingClientRect().height;
+    const y = window.scrollY;
+    const dock = enabled ? dockY() : 0;
+    const reading = enabled && y > dock + mast.getBoundingClientRect().height;
     root.classList.toggle('story-content', reading);
+    root.classList.toggle('post-native-scroll', anchor.id === 'reading-body' && enabled && y >= dock - 1);
   }
 
   function cancel() {
