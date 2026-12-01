@@ -33,10 +33,12 @@
     <div class="reading-scene">
     <div class="reading-body-anchor" id="reading-body" tabindex="-1">
       <% if (isCi) { %>
-      <div class="post-ci__stage<%= verticalCi ? ' post-ci__stage--columns' : '' %>"<%= verticalCi ? ' data-ci-columns' : '' %>>
+      <div class="post-ci__stage"<%= verticalCi ? ' data-ci-columns' : '' %>>
         <div class="post-ci__body-horizontal<%= verticalCi ? ' post-ci__body--vertical' : '' %>" data-ci-body>
-          <div class="post-ci__verses"><%- partial('_partial/content', {content: page.content || ''}) %></div>
-          <%- partial('_partial/signature', {variant: 'vertical', slip: !!ciCfg.share}) %>
+          <% if (verticalCi && page.horizontal_content) { %>
+          <div class="post-ci__verses post-ci__verses--vertical"><%- partial('_partial/content', {content: page.content || ''}) %></div>
+          <% } %>
+          <div class="post-ci__verses<%= verticalCi && page.horizontal_content ? ' post-ci__verses--horizontal' : '' %>"><%- partial('_partial/content', {content: page.horizontal_content || page.content || ''}) %></div>
         </div>
       </div>
       <% } else {
@@ -60,8 +62,8 @@
       </div>
       <% } %>
     </div>
-    <footer class="post-ending">
-    <% if (!isCi) { %><%- partial('_partial/signature') %><% } %>
+    <footer class="post-ending<%= verticalCi ? ' post-ending--vertical' : '' %>" aria-label="落款">
+      <%- partial('_partial/signature', isCi ? {variant: verticalCi ? 'vertical' : 'horizontal', slip: !!ciCfg.share} : {}) %>
     </footer>
     </div>
   </article>

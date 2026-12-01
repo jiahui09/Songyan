@@ -176,13 +176,12 @@ img {
   animation: gai-yin var(--dur-stamp) var(--ease-ink) 120ms both;
 }
 
-/* 场景稳定时保留原生吸附；仅程序过渡与逐列阅读临时让出控制权。 */
+/* 场景稳定时保留原生吸附。 */
 html.cover-scroll-enabled:root {
   overflow-anchor: none;
 }
 html.story-transitioning:root,
-html.story-flow:root,
-html.ci-columns-locked:root {
+html.story-flow:root {
   scroll-snap-type: none;
 }
 

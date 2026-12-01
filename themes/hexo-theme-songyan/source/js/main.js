@@ -16,10 +16,10 @@ document.addEventListener('DOMContentLoaded', () => {
   initLuoMoAnimation();
 
   // 3. 封面滚动：越过滚轮阈值后自动完成停靠或回到卷首
-  const returnToCover = initCoverScroll();
+  initCoverScroll();
 
   // 4. 诗词竖排：定点后锁页，滚轮驱动整列自下而上升入，直至落款可见
-  initCiColumnLock(returnToCover);
+  initCiColumnEntrance();
 
   // 5. 静读模式：阅读页按 Q 收敛页眉页脚与工具
   initQuietReading();
@@ -69,12 +69,8 @@ function initCylinderArchive() {
   let scrollPos = Math.min(5, nodes.length - 1);
   let targetScrollPos = scrollPos;
   let yearScrollPos = YEARS.indexOf(nodes[Math.round(scrollPos)].year);
-  let rafId = 0;
-  let lastFrameTime = performance.now();
+  let lastFrameTime = 0;
   let wheelSnapTimer = null;
-  let wheelAnchor = null;
-  let wheelDirection = 0;
-  let lastWheelTime = 0;
   let isDragging = false;
   let pointerId = null;
   let pointerCaptured = false;
@@ -346,7 +342,6 @@ function initCylinderArchive() {
   });
   function focusNode(index) {
     clearTimeout(wheelSnapTimer);
-    wheelAnchor = null;
     targetScrollPos = clampScroll(index);
     if (reduceMotion) {
       scrollPos = targetScrollPos;
@@ -390,12 +385,12 @@ function initCylinderArchive() {
   });
 
   function tick(now) {
-    const elapsed = Math.max(0, Math.min(now - lastFrameTime, 50));
+    const elapsed = Math.min(now - (lastFrameTime || now), 48);
     lastFrameTime = now;
-    const frameRatio = elapsed / (1000 / 60);
     const difference = targetScrollPos - scrollPos;
     if (Math.abs(difference) > 0.0005) {
-      scrollPos += difference * (1 - (isDragging ? 0.72 : 0.89) ** frameRatio);
+      const response = reduceMotion ? 1 : 1 - Math.exp(-elapsed / (isDragging ? 40 : 85));
+      scrollPos += difference * response;
       renderTimeline();
     } else if (scrollPos !== targetScrollPos) {
       scrollPos = targetScrollPos;
@@ -408,41 +403,26 @@ function initCylinderArchive() {
       const targetYearIdx = YEARS.indexOf(activePost.year);
       const yearDifference = targetYearIdx - yearScrollPos;
       if (Math.abs(yearDifference) > 0.0005) {
-        yearScrollPos = reduceMotion ? targetYearIdx : yearScrollPos + yearDifference * (1 - 0.9 ** frameRatio);
+        yearScrollPos += yearDifference * (reduceMotion ? 1 : 1 - Math.exp(-elapsed / 135));
         renderYearRail();
       } else if (yearScrollPos !== targetYearIdx) {
         yearScrollPos = targetYearIdx;
         renderYearRail();
       }
     }
-    rafId = requestAnimationFrame(tick);
+    requestAnimationFrame(tick);
   }
   viewport.addEventListener('wheel', event => {
-    if (event.defaultPrevented || event.ctrlKey) return;
+    if (event.ctrlKey || event.metaKey || !event.cancelable) return;
     event.preventDefault();
     const rawDelta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? metrics.height : 1;
     const delta = rawDelta * unit;
     if (!Number.isFinite(delta) || delta === 0) return;
-    const now = performance.now();
-    const direction = Math.sign(delta);
-    if (wheelAnchor === null || now - lastWheelTime > 180 || direction !== wheelDirection) {
-      wheelAnchor = clampScroll(Math.round(targetScrollPos));
-      wheelDirection = direction;
-    }
-    lastWheelTime = now;
-    // 一次连续手势只推进到相邻文章，吸附后继续消耗惯性尾帧。
-    const nextStop = clampScroll(wheelAnchor + direction);
-    const nextTarget = targetScrollPos + delta * 0.0032;
-    targetScrollPos = clampScroll(direction > 0 ? Math.min(nextStop, nextTarget) : Math.max(nextStop, nextTarget));
-    if (reduceMotion) {
-      scrollPos = Math.round(targetScrollPos);
-      targetScrollPos = scrollPos;
-      renderTimeline();
-      return;
-    }
+    const pixelsPerNode = Math.max(120, metrics.radiusX * metrics.stepAngle);
+    targetScrollPos = clampScroll(targetScrollPos + delta / pixelsPerNode);
     clearTimeout(wheelSnapTimer);
-    wheelSnapTimer = setTimeout(() => { targetScrollPos = clampScroll(Math.round(targetScrollPos)); }, 150);
+    wheelSnapTimer = setTimeout(() => focusNode(Math.round(targetScrollPos)), 180);
   }, { passive: false });
   viewport.addEventListener('pointerdown', event => {
     if (event.button !== 0) return;
@@ -453,7 +433,6 @@ function initCylinderArchive() {
     lastPointerX = event.clientX;
     lastPointerTime = performance.now();
     dragStartTarget = targetScrollPos;
-    wheelAnchor = null;
     dragDistance = 0;
     dragVelocity = 0;
     clearTimeout(wheelSnapTimer);
@@ -505,7 +484,7 @@ function initCylinderArchive() {
   });
   document.fonts.ready.then(updateMetrics);
   updateMetrics();
-  rafId = requestAnimationFrame(tick);
+  requestAnimationFrame(tick);
 }
 
 function initQuietReading() {
@@ -541,7 +520,6 @@ function initCoverScroll() {
   let lastWheel = -Infinity;
   let lastY = window.scrollY;
   let direction = 1;
-  let destination = 0;
   let dockPosition = 0;
   let draining = false;
   let dragging = false;
@@ -569,7 +547,6 @@ function initCoverScroll() {
   function animateTo(end) {
     if (!enabled) return;
     cancel();
-    destination = end;
     root.classList.toggle('cover-scroll-returning', !end);
     root.classList.add('story-transitioning');
     const from = window.scrollY;
@@ -577,10 +554,9 @@ function initCoverScroll() {
     const duration = parseFloat(getComputedStyle(root).getPropertyValue('--dur-dock'));
     function tick(now) {
       const progress = Math.min((now - started) / duration, 1);
-      const target = destination ? dockY() : 0;
       // 五次平滑插值让起止速度与加速度都归零，避免启程猛冲、落定骤停。
       const eased = progress * progress * progress * (progress * (progress * 6 - 15) + 10);
-      window.scrollTo({ top: from + (target - from) * eased, behavior: 'instant' });
+      window.scrollTo({ top: from + (end - from) * eased, behavior: 'instant' });
       if (progress < 1) frame = requestAnimationFrame(tick);
       else {
         frame = 0;
@@ -595,17 +571,18 @@ function initCoverScroll() {
 
   function settle() {
     clearTimeout(settleTimer);
-    if (!enabled || frame || dragging || navigating || root.classList.contains('ci-columns-locked')) return;
+    if (!enabled || frame || dragging || navigating) return;
     const y = window.scrollY;
     const end = dockY();
     if (y > 2 && y < end - 2) animateTo(direction > 0 ? end : 0);
   }
 
   function nestedScroll(target, delta) {
-    if (!(target instanceof Element)) return false;
-    // 时间轴自行消费滚轮，包含首尾节点和单篇归档。
-    if (target.closest('.archive-cylinder')) return true;
-    for (let el = target; el && el !== document.body; el = el.parentElement) {
+    for (let el = target instanceof Element ? target : null; el && el !== document.body; el = el.parentElement) {
+      if (el.matches('[data-chrono-rail]') && el.scrollWidth > el.clientWidth + 1) {
+        const end = el.scrollWidth - el.clientWidth;
+        if (delta > 0 ? el.scrollLeft > 1 : el.scrollLeft < end - 1) return true;
+      }
       if (el.scrollHeight <= el.clientHeight + 1 || !/(auto|scroll)/.test(getComputedStyle(el).overflowY)) continue;
       if (delta > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0) return true;
     }
@@ -615,6 +592,7 @@ function initCoverScroll() {
   window.addEventListener('wheel', (event) => {
     if (!enabled || event.defaultPrevented || event.ctrlKey || !event.cancelable ||
         Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+    if (event.target instanceof Element && event.target.closest('.archive-cylinder')) return;
     const now = performance.now();
     if (nestedScroll(event.target, event.deltaY)) return;
     if (frame || (draining && now - lastWheel < GESTURE_GAP)) {
@@ -627,7 +605,6 @@ function initCoverScroll() {
       return;
     }
     draining = false;
-    if (root.classList.contains('ci-columns-locked')) return;
     const end = dockY();
     const y = window.scrollY;
     if (y > end + 2 || (y >= end - 2 && event.deltaY > 0) || (y <= 2 && event.deltaY < 0)) return;
@@ -647,8 +624,7 @@ function initCoverScroll() {
 
   window.addEventListener('keydown', (event) => {
     if (!enabled || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey ||
-        event.target.closest('input, textarea, select, button, a, [contenteditable]') ||
-        root.classList.contains('ci-columns-locked')) return;
+        event.target.closest('input, textarea, select, button, a, [contenteditable]')) return;
     const down = ['ArrowDown', 'PageDown', ' '].includes(event.key) && !event.shiftKey;
     const up = ['ArrowUp', 'PageUp'].includes(event.key) || (event.key === ' ' && event.shiftKey);
     if (!down && !up) return;
@@ -686,7 +662,11 @@ function initCoverScroll() {
   window.addEventListener('pointercancel', releasePointer, { passive: true });
   window.addEventListener('resize', () => {
     if (root.classList.contains('story-flow') || window.innerHeight < 480) syncMode();
-    if (!enabled || frame) return;
+    if (!enabled) return;
+    if (frame) {
+      animateTo(root.classList.contains('cover-scroll-returning') ? 0 : dockY());
+      return;
+    }
     clearTimeout(settleTimer);
     const wasDocked = Math.abs(lastY - dockPosition) <= 2 && dockPosition > 0;
     dockPosition = dockY();
@@ -723,7 +703,7 @@ function initCoverScroll() {
       if (!enabled || frame || dragging) return;
       const wasDocked = Math.abs(lastY - dockPosition) <= 2 && dockPosition > 0;
       dockPosition = dockY();
-      if (wasDocked && !root.classList.contains('ci-columns-locked')) {
+      if (wasDocked) {
         window.scrollTo({ top: dockPosition, behavior: 'instant' });
         lastY = window.scrollY;
       }
@@ -733,7 +713,6 @@ function initCoverScroll() {
   media.addEventListener('change', syncMode);
   document.fonts.ready.then(syncMode);
   syncMode();
-  return () => animateTo(0);
 }
 
 /**
@@ -1195,168 +1174,19 @@ function initChronoRail() {
  * 3. 全部列与竖排落款入场后解锁，继续下滑到页脚
  * 4. prefers-reduced-motion / 窄屏 / 无竖排舞台时直接全显
  */
-function initCiColumnLock(returnToCover) {
+function initCiColumnEntrance() {
   const stage = document.querySelector('[data-ci-columns]');
-  if (!stage) return;
+  if (!stage || !('IntersectionObserver' in window) ||
+      !window.matchMedia('(min-width: 1024px) and (prefers-reduced-motion: no-preference)').matches) return;
 
-  const body = stage.querySelector('[data-ci-body]');
-  const anchor = document.querySelector('.reading-body-anchor');
-  if (!body || !anchor) return;
+  const items = stage.querySelectorAll('.post-ci__verses:not(.post-ci__verses--horizontal) > p');
+  items.forEach((item, index) => item.style.setProperty('--ci-enter-delay', `${index * 140}ms`));
+  stage.classList.add('is-column-enhanced');
 
-  const lines = Array.from(body.querySelectorAll('.post-ci__verses > p'));
-  const signature = body.querySelector(':scope > .post-signature--vertical');
-  const steps = lines.length + (signature ? 2 : 0); // 列… → 落款字 → 末拍盖章
-  if (!steps) return;
-
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const desktop = window.matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)');
-  const STEP = 80; // 累计滚轮阈值：约一次刻度揭示一列
-  let revealed = 0;
-  let locked = false;
-  let lockY = 0;
-  let pending = 0;
-
-  function keepVisible(node) {
-    if (!node || !desktop.matches) return;
-    const frame = stage.getBoundingClientRect();
-    const target = node.getBoundingClientRect();
-    if (target.right > frame.right) stage.scrollLeft += target.right - frame.right;
-    else if (target.left < frame.left) stage.scrollLeft += target.left - frame.left;
-  }
-
-  function applyStep(count) {
-    lines.forEach((line, index) => {
-      line.classList.toggle('is-revealed', index < count);
-    });
-    if (signature) {
-      const showMeta = count > lines.length;
-      const showSeal = count > lines.length + 1;
-      signature.classList.toggle('is-revealed', showMeta);
-      signature.classList.toggle('is-stamped', showSeal);
-    }
-    if (locked) keepVisible(count > lines.length ? signature : lines[Math.max(0, count - 1)]);
-  }
-
-  function revealAll() {
-    stage.classList.remove('is-column-enhanced');
-    revealed = steps;
-    applyStep(revealed);
-    pending = 0;
-    unlock();
-  }
-
-  function unlock() {
-    if (!locked) return;
-    locked = false;
-    pending = 0;
-    stage.classList.remove('is-locked');
-    document.documentElement.classList.remove('ci-columns-locked');
-  }
-
-  function lockAtAnchor() {
-    if (locked || revealed >= steps) return;
-    const header = document.querySelector('.site-header');
-    const mast = document.querySelector('.reading-mast');
-    const headerH = header ? header.getBoundingClientRect().height : 0;
-    const mastH = mast ? mast.getBoundingClientRect().height : 0;
-    lockY = Math.max(0, Math.round(anchor.getBoundingClientRect().top + window.scrollY - headerH - mastH));
-    locked = true;
-    stage.classList.add('is-column-enhanced');
-    pending = 0;
-    stage.classList.add('is-locked');
-    document.documentElement.classList.add('ci-columns-locked');
-    window.scrollTo({ top: lockY, behavior: 'instant' });
-    keepVisible(revealed > lines.length ? signature : lines[Math.max(0, revealed - 1)]);
-  }
-
-  function syncLock() {
-    if (document.documentElement.classList.contains('cover-scroll-returning')) return;
-    if (reduceMotion.matches || !desktop.matches || document.documentElement.classList.contains('story-flow')) {
-      revealAll();
-      return;
-    }
-    // 在正文进入视口前准备隐藏态，不能等到锁页才隐藏已展示的全文。
-    stage.classList.toggle('is-column-enhanced', revealed < steps);
-    const header = document.querySelector('.site-header');
-    const mast = document.querySelector('.reading-mast');
-    const headerH = header ? header.getBoundingClientRect().height : 0;
-    const mastH = mast ? mast.getBoundingClientRect().height : 0;
-    const target = Math.max(0, Math.round(anchor.getBoundingClientRect().top + window.scrollY - headerH - mastH));
-    const y = window.scrollY;
-    if (y >= target - 2) {
-      if (revealed < steps) lockAtAnchor();
-      else unlock();
-    } else if (locked && y < lockY - 8) {
-      // 上滑离开定点：收回未完成的揭示，恢复封面行程
-      unlock();
-    }
-  }
-
-  function onWheel(event) {
-    if (!locked || event.defaultPrevented || reduceMotion.matches || !desktop.matches) return;
-    if (event.ctrlKey) return;
-    if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-
-    pending += event.deltaY;
-    event.preventDefault();
-
-    while (pending >= STEP && revealed < steps) {
-      revealed += 1;
-      applyStep(revealed);
-      pending -= STEP;
-    }
-    while (pending <= -STEP && revealed > 0) {
-      revealed -= 1;
-      applyStep(revealed);
-      pending += STEP;
-    }
-
-    if (revealed >= steps) unlock();
-    else if (revealed === 0 && pending <= -STEP) {
-      unlock();
-      if (returnToCover) returnToCover();
-    }
-  }
-
-  function onScroll() {
-    if (locked) {
-      if (Math.abs(window.scrollY - lockY) > 1) {
-        window.scrollTo({ top: lockY, behavior: 'instant' });
-      }
-      return;
-    }
-    syncLock();
-  }
-
-  window.addEventListener('wheel', onWheel, { passive: false });
-  window.addEventListener('keydown', event => {
-    if (!locked || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey ||
-        event.target.closest('input, textarea, select, button, a, [contenteditable]')) return;
-    if (['Home', 'End', 'Escape'].includes(event.key)) { revealAll(); return; }
-    const next = ['ArrowDown', 'PageDown', 'ArrowRight'].includes(event.key) || (event.key === ' ' && !event.shiftKey);
-    const previous = ['ArrowUp', 'PageUp', 'ArrowLeft'].includes(event.key) || (event.key === ' ' && event.shiftKey);
-    if (!next && !previous) return;
-    event.preventDefault();
-    onWheel({ deltaY: next ? STEP : -STEP, deltaX: 0, preventDefault() {} });
-  });
-  window.addEventListener('hashchange', revealAll);
-  window.addEventListener('popstate', revealAll);
-  window.addEventListener('scroll', onScroll, { passive: true });
-  desktop.addEventListener('change', () => {
-    if (!desktop.matches || reduceMotion.matches) revealAll();
-    else { keepVisible(lines[0]); syncLock(); }
-  });
-  reduceMotion.addEventListener('change', () => {
-    if (reduceMotion.matches) revealAll();
-    else { revealed = 0; applyStep(0); syncLock(); }
-  });
-  window.addEventListener('resize', () => {
-    if (locked) keepVisible(revealed > lines.length ? signature : lines[Math.max(0, revealed - 1)]);
-  });
-  document.fonts.ready.then(() => {
-    if (revealed === 0 || reduceMotion.matches) keepVisible(lines[0]);
-  });
-  keepVisible(lines[0]);
-  if (reduceMotion.matches || !desktop.matches) revealAll();
-  else syncLock();
+  const observer = new IntersectionObserver(entries => {
+    if (!entries.some(entry => entry.isIntersecting)) return;
+    observer.disconnect();
+    stage.classList.add('is-column-entering');
+  }, { rootMargin: '0px 0px -20% 0px' });
+  observer.observe(stage);
 }

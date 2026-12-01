@@ -151,8 +151,7 @@
 .reading-page .post-signature__slip .share-trigger {
   margin-top: 0;
   justify-content: center;
-  writing-mode: vertical-rl;
-  text-orientation: mixed;
+  writing-mode: horizontal-tb;
   font-size: var(--text-xs);
   line-height: var(--leading-xs);
   letter-spacing: 0.18em;
@@ -242,9 +241,32 @@
 }
 .reading-page .post-ci__body-horizontal > .post-ci__verses > p { margin-bottom: var(--space-3); letter-spacing: var(--tracking-verse); }
 .reading-page .post-ci__body-horizontal > .post-ci__verses > p[data-stanza-start] { margin-top: var(--ci-stanza-gap); }
-.reading-page .post-ci__body-horizontal > .post-signature--vertical {
+.reading-page .post-ci__body-horizontal > .post-signature--ci {
   margin-top: var(--space-10);
 }
+/* 横排落款：作者、日期依次右对齐，印章在旁，题笺入口置于下方。 */
+.reading-page .post-signature--ci {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) auto;
+  justify-content: end;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+}
+.reading-page .post-signature--ci :is(.post-signature__meta, .post-signature__mark) { display: contents; }
+.reading-page .post-signature--ci :is(.post-signature__author, time, .post-signature__slip) {
+  grid-column: 1;
+  text-align: right;
+}
+.reading-page .post-signature--ci .post-signature__author { grid-row: 1; margin: 0; }
+.reading-page .post-signature--ci time { grid-row: 2; }
+.reading-page .post-signature--ci .post-signature__slip {
+  grid-row: 3;
+  flex-direction: row;
+  justify-content: flex-end;
+  margin-top: var(--space-2);
+}
+.reading-page .post-signature--ci .seal--signature { grid-area: 1 / 2 / span 2; transform: none; }
+
 @media (min-width: 1024px) {
   .reading-page .post-ci__body--vertical {
     display: flex;
@@ -271,26 +293,27 @@
   .reading-page .post-ci__body--vertical > .post-ci__verses > p[data-stanza-start] {
     margin: 0 var(--ci-stanza-column-gap) 0 0;
   }
-  .reading-page .post-ci__body--vertical .ci-punctuation { display: none; }
   /* 竖排落款：姓名+题笺一列，日期+印章另开一列 */
-  .reading-page .post-ci__body--vertical > .post-signature--vertical {
+  .reading-page .post-ending--vertical > .post-signature--vertical {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     justify-content: flex-start;
     gap: var(--space-5);
-    margin: 0 var(--space-8) 0 0;
     padding: 0 0 calc(var(--space-8) + var(--ci-seal-size));
     height: auto;
+    writing-mode: vertical-rl;
+    margin: var(--space-10) 0 0 auto;
   }
-  .reading-page .post-ci__body--vertical > .post-signature--vertical .post-signature__meta {
+  .reading-page .post-ending--vertical > .post-signature--vertical .post-signature__meta {
+    display: block;
     width: var(--text-verse);
     writing-mode: horizontal-tb;
     font-size: var(--text-sm);
     line-height: 2;
     letter-spacing: var(--tracking-verse);
   }
-  .reading-page .post-ci__body--vertical > .post-signature--vertical .post-signature__author {
+  .reading-page .post-ending--vertical > .post-signature--vertical .post-signature__author {
     margin: 0;
     writing-mode: vertical-rl;
     text-orientation: mixed;
@@ -299,26 +322,29 @@
     line-height: 1;
     letter-spacing: var(--tracking-verse);
   }
-  .reading-page .post-ci__body--vertical > .post-signature--vertical .post-signature__slip {
+  .reading-page .post-ending--vertical > .post-signature--vertical .post-signature__slip {
+    flex-direction: column;
     gap: var(--space-3);
     margin-top: var(--space-3);
   }
-  .reading-page .post-ci__body--vertical > .post-signature--vertical .post-signature__slip .share-trigger {
+  .reading-page .post-ending--vertical > .post-signature--vertical .post-signature__slip .share-trigger {
+    writing-mode: vertical-rl;
     font-size: var(--text-ci-slip);
   }
-  .reading-page .post-ci__body--vertical > .post-signature--vertical .post-signature__mark {
+  .reading-page .post-ending--vertical > .post-signature--vertical .post-signature__mark {
+    display: flex;
     position: relative;
     width: var(--leading-xs);
     writing-mode: horizontal-tb;
     align-items: center;
     gap: var(--space-3);
   }
-  .reading-page .post-ci__body--vertical > .post-signature--vertical .post-signature__mark time {
+  .reading-page .post-ending--vertical > .post-signature--vertical .post-signature__mark time {
     writing-mode: vertical-rl;
     text-orientation: mixed;
     letter-spacing: 0.12em;
   }
-  .reading-page .post-ci__body--vertical > .post-signature--vertical .seal--signature {
+  .reading-page .post-ending--vertical > .post-signature--vertical .seal--signature {
     position: absolute;
     top: calc(100% + var(--space-8));
     left: calc(100% + var(--space-5) / 2);
@@ -393,63 +419,22 @@
 /* sticky 栏头 + 流式题簇；首屏按视口与题簇实际高度居中，不露正文。 */
 @keyframes reading-mast-lift {
   from {
-    top: calc(50svh - var(--header-dock-height) - var(--reading-dock-height) / 2);
+    transform: translateY(calc(50svh - var(--header-dock-height) - var(--reading-dock-height) / 2));
   }
   to {
-    top: 0;
+    transform: translateY(0);
   }
 }
 
-/* 诗词：定点后作者/日期完全隐去（与末尾印章重复） */
-@keyframes reading-ci-meta-fold {
-  from {
-    opacity: 1;
-    visibility: visible;
-    margin-top: var(--space-4);
-    max-height: 3rem;
-  }
-  to {
-    opacity: 0;
-    visibility: hidden;
-    margin-top: 0;
-    max-height: 0;
-  }
-}
-
-/* 文章：作者/日期等与末尾印章重复，行程内完全隐去 */
-@keyframes reading-essay-meta-fold {
-  from {
-    opacity: 1;
-    visibility: visible;
-    margin-top: var(--space-4);
-    max-height: 4rem;
-  }
-  to {
-    opacity: 0;
-    visibility: hidden;
-    margin-top: 0;
-    max-height: 0;
-  }
+/* 封面元信息随滚动淡出，保持布局尺寸固定。 */
+@keyframes reading-cover-details-fade {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
 @keyframes reading-caption-dock {
   from { transform: translateY(0); }
   to { transform: translateY(calc(var(--space-8) * -1)); }
-}
-
-@keyframes reading-epigraph-fold {
-  from {
-    opacity: 1;
-    visibility: visible;
-    margin-top: var(--space-6);
-    max-height: 8rem;
-  }
-  to {
-    opacity: 0;
-    visibility: hidden;
-    margin-top: 0;
-    max-height: 0;
-  }
 }
 
 /* 竖排词句：整列自视口下方升入（右起成列）；入场由列锁页驱动 */
@@ -576,13 +561,12 @@
     .post-ci__header .reading-mast__meta,
     .essay-header .reading-mast__meta {
       overflow: hidden;
-      animation: reading-ci-meta-fold linear both;
+      animation: reading-cover-details-fade linear both;
       animation-timeline: scroll(root block);
       animation-range: 0px calc(var(--reading-travel) * 0.72);
     }
 
     .essay-header .reading-mast__meta {
-      animation-name: reading-essay-meta-fold;
       animation-range: 0px calc(var(--reading-travel) * 0.8);
     }
 
@@ -594,7 +578,7 @@
 
     .page-about__header .page-about__tagline {
       overflow: hidden;
-      animation: reading-epigraph-fold linear both;
+      animation: reading-cover-details-fade linear both;
       animation-timeline: scroll(root block);
       animation-range: 0px calc(var(--reading-travel) * 0.58);
     }
@@ -658,78 +642,32 @@ html.story-flow .reading-mast__cluster > :is(.post-ci__cipai-badge, .post-detail
 html.story-flow .reading-mast__cluster > .page-about__tagline { position: static; }
 html.story-flow .reading-body-anchor { scroll-snap-align: none; }
 
-/* 桌面竖排：定点后锁页，滚轮驱动整列自下升入并淡入淡出；印章末拍盖章 */
-@media (prefers-reduced-motion: no-preference) and (min-width: 1024px) {
-  .reading-page .is-column-enhanced .post-ci__body--vertical > .post-ci__verses > p {
-    opacity: 0;
-    transform: translateY(2.5rem);
-  }
-
-  .reading-page .is-column-enhanced.is-locked .post-ci__body--vertical > .post-ci__verses > p {
-    transition:
-      opacity var(--dur-enter) var(--ease-ink),
-      transform var(--dur-enter) var(--ease-ink);
-  }
-
-  .reading-page .post-ci__body--vertical > .post-signature--vertical {
-    opacity: 1;
-    transform: none;
-  }
-
-  .reading-page .is-column-enhanced .post-ci__body--vertical > .post-signature--vertical .post-signature__meta,
-  .reading-page .is-column-enhanced .post-ci__body--vertical > .post-signature--vertical .post-signature__mark time {
-    opacity: 0;
-    transform: translateY(1.25rem);
-  }
-
-  .reading-page .is-column-enhanced.is-locked .post-ci__body--vertical > .post-signature--vertical .post-signature__meta,
-  .reading-page .is-column-enhanced.is-locked .post-ci__body--vertical > .post-signature--vertical .post-signature__mark time {
-    transition:
-      opacity var(--dur-enter) var(--ease-ink),
-      transform var(--dur-enter) var(--ease-ink);
-  }
-
-  .reading-page .is-column-enhanced .post-ci__body--vertical > .post-signature--vertical .seal--signature {
-    opacity: 0;
-    transform: translateY(calc(var(--space-3) * -1)) scale(1.12);
-  }
-
-  .reading-page .is-column-enhanced .post-ci__body--vertical > .post-ci__verses > p.is-revealed {
-    opacity: 1;
-    transform: translateY(0);
-  }
-
-  .reading-page .is-column-enhanced .post-ci__body--vertical > .post-signature--vertical.is-revealed .post-signature__meta,
-  .reading-page .is-column-enhanced .post-ci__body--vertical > .post-signature--vertical.is-revealed .post-signature__mark time {
-    opacity: 1;
-    transform: translateY(0);
-  }
-
-  .reading-page .is-column-enhanced .post-ci__body--vertical > .post-signature--vertical.is-stamped .seal--signature {
-    animation: reading-ci-seal-stamp var(--dur-stamp) var(--ease-ink) both;
-  }
-
-  .reading-page .post-ci__stage--columns.is-locked {
-    overflow: hidden;
-  }
+.reading-page .post-ending { display: flow-root; }
+.reading-page .post-ci__verses--vertical { display: none; }
+@media screen and (min-width: 1024px) {
+  .reading-page .post-ci__body--vertical > .post-ci__verses--horizontal { display: none; }
+}
+@media screen and (max-width: 1023.98px) {
+  .reading-page .post-ci__body--vertical > .post-ci__verses--vertical { display: none; }
+}
+@media print {
+  .reading-page .post-ci__body--vertical > .post-ci__verses--vertical { display: none; }
 }
 
-/* 列锁页期间仍允许页面几何存在，仅由 JS 钉住纵坐标 */
-html.ci-columns-locked {
-  overscroll-behavior-y: none;
+@keyframes ci-column-enter {
+  from { opacity: 0; transform: translateY(1.25rem); }
+  to { opacity: 1; transform: none; }
 }
 
-@media (prefers-reduced-motion: reduce), (max-width: 1023px) {
-  .reading-page .post-ci__body--vertical > .post-ci__verses > p,
-  .reading-page .post-ci__body--vertical > .post-signature--vertical {
-    opacity: 1;
-    transform: none;
+@media screen and (prefers-reduced-motion: no-preference) and (min-width: 1024px) {
+  .reading-page .is-column-enhanced .post-ci__verses:not(.post-ci__verses--horizontal) > p { opacity: 0; }
+  .reading-page .is-column-entering .post-ci__verses:not(.post-ci__verses--horizontal) > p {
+    animation: ci-column-enter var(--dur-enter) var(--ease-ink) var(--ci-enter-delay) both;
   }
 }
 
 @media print {
   .reading-scene { min-height: 0; }
-  .reading-page .post-ci__body--vertical .ci-punctuation { display: inline; }
   .reading-head-space { display: none; }
   .reading-mast {
     position: static;
@@ -744,10 +682,10 @@ html.ci-columns-locked {
   .reading-mast__epigraph,
   .page-about__header .page-about__tagline,
   .reading-page .post-ci__body--vertical > .post-ci__verses > p,
-  .reading-page .post-ci__body--vertical > .post-signature--vertical,
-  .reading-page .post-ci__body--vertical > .post-signature--vertical .post-signature__meta,
-  .reading-page .post-ci__body--vertical > .post-signature--vertical .post-signature__mark time,
-  .reading-page .post-ci__body--vertical > .post-signature--vertical .seal--signature {
+  .reading-page .post-ending--vertical > .post-signature--vertical,
+  .reading-page .post-ending--vertical > .post-signature--vertical .post-signature__meta,
+  .reading-page .post-ending--vertical > .post-signature--vertical .post-signature__mark time,
+  .reading-page .post-ending--vertical > .post-signature--vertical .seal--signature {
     animation: none;
     transform: none;
     opacity: 1;

@@ -5,10 +5,11 @@
   var style = override && typeof override === 'object' ? override.style : undefined;
   var showSeal = override !== false && sealCfg.enable && sealCfg.locations && sealCfg.locations.post_footer;
   var written = page.date || page.updated;
-  var vertical = typeof variant !== 'undefined' && variant === 'vertical';
+  var poetry = typeof variant !== 'undefined' && (variant === 'horizontal' || variant === 'vertical');
+  var vertical = poetry && variant === 'vertical';
   var withSlip = typeof slip !== 'undefined' && slip;
 %>
-<div class="post-signature<%= vertical ? ' post-signature--vertical' : '' %>"<%= vertical ? ' data-ci-signature' : '' %>>
+<div class="post-signature<%= poetry ? ' post-signature--ci' : '' %><%= vertical ? ' post-signature--vertical' : '' %>"<%= vertical ? ' data-ci-signature' : '' %>>
   <div class="post-signature__meta">
     <p class="post-signature__author"><%= page.signature || (theme.author && theme.author.name) || config.author %></p>
     <% if (withSlip) { %>

@@ -480,9 +480,7 @@
 
 .post-ci__stage {
   display: flex;
-  overflow-x: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line-wash) transparent;
+  min-width: 0;
 }
 
 .post-ci__body-horizontal {
@@ -648,6 +646,7 @@
   height: clamp(600px, calc(100svh - var(--header-dock-height) - var(--archive-dock-height) - var(--archive-legend-height) - var(--space-8)), 760px);
   margin: var(--space-2) auto var(--space-8);
   overflow: hidden;
+  overscroll-behavior: contain;
   background: transparent;
   user-select: none;
   touch-action: pan-y;

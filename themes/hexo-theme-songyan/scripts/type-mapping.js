@@ -36,7 +36,7 @@ hexo.extend.filter.register('before_post_render', function (data) {
   return data;
 });
 
-// 分阕由作者显式给出；句读保留原文，仅在桌面竖排时隐藏。
+// 分阕由作者显式给出，原文句读保留。
 hexo.extend.filter.register('after_post_render', function (data) {
   if (data.type !== 'ci' || typeof data.content !== 'string') return data;
   const split = Number(data.stanza_break);
@@ -52,5 +52,12 @@ hexo.extend.filter.register('after_post_render', function (data) {
       return markup || '<span class="ci-punctuation">' + punctuation + '</span>';
     }) + closing;
   });
+  if (data.horizontal_sentence_lines === true) {
+    // 原始段落用于竖排。横排跨逗号合行，但保留作者指定的分阕。
+    data.horizontal_content = data.content.replace(/<\/p>\s*(<p>)/g, (boundary, opening, offset, html) => {
+      const lastPunctuation = html.slice(0, offset).match(/([。！？.!?])(?:<\/span>)?\s*$/);
+      return lastPunctuation ? boundary : '';
+    });
+  }
   return data;
 });

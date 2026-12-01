@@ -403,6 +403,48 @@ body.poem-slip-open {
   color: var(--ink-faint);
 }
 
+/* 横笺按原文逐行排版，落款和印章在右下角。 */
+.poem-slip--horizontal {
+  --slip-w: min(540px, calc(100vw - 3rem));
+  box-sizing: border-box;
+  height: auto;
+  min-height: calc(var(--slip-w) * 0.6);
+  padding: calc(var(--slip-w) * 0.0778);
+}
+.poem-slip--horizontal .poem-slip__cols {
+  position: static;
+  writing-mode: horizontal-tb;
+  gap: calc(var(--slip-w) * 0.01458);
+  overflow: visible;
+}
+.poem-slip--horizontal .poem-slip__cols > *::before { content: none; }
+.poem-slip--horizontal .poem-slip__tizhu { padding: 0; }
+.poem-slip--horizontal .poem-slip__tizhu:first-child { font-size: calc(var(--slip-w) * 0.05); }
+.poem-slip--horizontal .poem-slip__line {
+  font-size: calc(var(--slip-w) * 0.037);
+  line-height: 1.6;
+  letter-spacing: normal;
+}
+.poem-slip--horizontal .poem-slip__blank { height: calc(var(--slip-w) * 0.028); }
+.poem-slip--horizontal .poem-slip__sign {
+  width: auto;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-top: calc(var(--slip-w) * 0.04);
+  padding: 0 calc(var(--slip-w) * 0.09) 0 0;
+  font-size: calc(var(--slip-w) * 0.032);
+}
+.poem-slip--horizontal .poem-slip__sign :is(p, time) { writing-mode: horizontal-tb; }
+.poem-slip--horizontal .poem-slip__sealcol {
+  left: auto;
+  right: calc(var(--slip-w) * 0.0778);
+  bottom: calc(var(--slip-w) * 0.085);
+}
+.poem-slip--horizontal .poem-slip__seal svg {
+  width: calc(var(--slip-w) * 0.063);
+  height: calc(var(--slip-w) * 0.063);
+}
+
 /* 笺底极小浅灰水印 */
 .poem-slip__watermark {
   position: absolute;

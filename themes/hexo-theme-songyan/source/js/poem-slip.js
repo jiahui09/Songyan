@@ -105,7 +105,10 @@ function initPoemSlip() {
   });
 
   window.addEventListener('resize', () => {
-    if (overlay.classList.contains('is-open')) checkPreviewFit();
+    if (!overlay.classList.contains('is-open')) return;
+    status.textContent = '';
+    renderPoemSlip(cols);
+    checkPreviewFit();
   });
   saveBtn.addEventListener('click', async () => {
     saveBtn.disabled = true;
@@ -123,7 +126,11 @@ function collectPoemSlipData() {
   const watermark = document.querySelector('.poem-slip__watermark');
   const authorEl = document.querySelector('.post-signature__author');
   const dateEl = document.querySelector('.post-signature__mark time, .post-signature__meta time, .reading-mast__meta time');
-  const lineEls = document.querySelectorAll('.post-ci__body-horizontal .post-ci__line, .post-ci__body-horizontal > .post-ci__verses > p');
+  const body = document.querySelector('[data-ci-body]');
+  const horizontal = getComputedStyle(body).writingMode === 'horizontal-tb';
+  const lineEls = body.querySelectorAll(horizontal
+    ? '.post-ci__verses:not(.post-ci__verses--vertical) > p'
+    : '.post-ci__verses:not(.post-ci__verses--horizontal) > p');
 
   const titleText = title ? title.textContent.trim() : '';
   const sepIndex = titleText.indexOf('·');
@@ -138,7 +145,8 @@ function collectPoemSlipData() {
   return {
     cipai: cipaiText,
     tizhu: sepIndex > -1 ? titleText.slice(sepIndex + 1).trim() : (titleText !== cipaiText ? titleText : ''),
-    lines: Array.prototype.map.call(lineEls, (el) => cleanCiLine(el)),
+    horizontal,
+    lines: Array.from(lineEls, el => cleanCiLine(el, horizontal)),
     lowerIndex: lowerIndex,
     author: authorEl ? authorEl.textContent.trim() : '',
     date: dateEl ? dateEl.textContent.trim() : '',
@@ -149,9 +157,10 @@ function collectPoemSlipData() {
 /**
  * 词句清洗：只取汉字文本，现代标点化为分句边界，返回词句数组（如「露下碧梧冷」「风引画檐铃」）
  */
-function cleanCiLine(lineEl) {
+function cleanCiLine(lineEl, horizontal) {
   const copy = lineEl.cloneNode(true);
   copy.querySelectorAll('rt, rp').forEach(node => node.remove());
+  if (horizontal) return [copy.textContent.trim()];
   const text = copy.textContent.replace(/\s+/g, '');
   return text.split(/[，。、；：？！,.;:?!]+/).filter(Boolean);
 }
@@ -163,6 +172,7 @@ function cleanCiLine(lineEl) {
 function renderPoemSlip(cols) {
   const data = collectPoemSlipData();
   const slip = cols.closest('.poem-slip');
+  slip.classList.toggle('poem-slip--horizontal', data.horizontal);
   const sign = slip ? slip.querySelector('[data-poem-slip-sign]') : null;
   const signAuthor = slip ? slip.querySelector('[data-poem-slip-author]') : null;
   const signDate = slip ? slip.querySelector('[data-poem-slip-date]') : null;
@@ -280,7 +290,7 @@ async function exportPoemSlip(status) {
   try {
     await document.fonts.ready;
     const data = collectPoemSlipData();
-    const canvas = await drawPoemSlip(data);
+    const canvas = await (data.horizontal ? drawHorizontalPoemSlip(data) : drawPoemSlip(data));
 
     if (typeof canvas.toBlob !== 'function') throw new Error('canvas.toBlob unavailable');
 
@@ -306,6 +316,59 @@ async function exportPoemSlip(status) {
       ? document.querySelector('[data-poem-slip]').dataset.overflowNotice
       : '此笺未能落盘，可长按或右键诗笺留存';
   }
+}
+
+// 横笺依原文行序横写，作者、日期右对齐，印章在旁。
+async function drawHorizontalPoemSlip(data) {
+  const width = 540;
+  const inset = 42;
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  const style = getComputedStyle(document.documentElement);
+  const token = name => style.getPropertyValue(name).trim();
+  const titleFont = getComputedStyle(document.querySelector('.post-title')).fontFamily;
+  const verseFont = getComputedStyle(document.querySelector('[data-ci-body]')).fontFamily;
+  const text = [];
+  let y = inset;
+
+  function addRow(value, size, family, color, align = 'left', x = inset) {
+    if (!value) return;
+    text.push({value, font: `${size}px ${family}`, color, align, x, y});
+    y += Math.round(size * 1.6);
+  }
+
+  addRow(data.cipai, 26, titleFont, '--ink');
+  addRow(data.tizhu, data.cipai ? 18 : 26, titleFont, '--ink');
+  y += 15;
+  data.lines.forEach((line, index) => {
+    if (index === data.lowerIndex) y += 15;
+    addRow(line.join(''), 20, verseFont, '--ink');
+  });
+  y += 20;
+  const signatureY = y;
+  const seal = await loadSlipSealImage();
+  const signX = width - inset - (seal ? 48 : 0);
+  addRow(data.author, 17, titleFont, '--ink-light', 'right', signX);
+  addRow(data.date, 13, titleFont, '--ink-faint', 'right', signX);
+  const height = Math.max(320, y + inset);
+  canvas.width = width * 2;
+  canvas.height = height * 2;
+  ctx.scale(2, 2);
+  ctx.fillStyle = token('--slip-paper');
+  ctx.fillRect(0, 0, width, height);
+  ctx.textBaseline = 'top';
+  text.forEach(row => {
+    ctx.font = row.font;
+    ctx.fillStyle = token(row.color);
+    ctx.textAlign = row.align;
+    ctx.fillText(row.value, row.x, row.y, width - 2 * inset);
+  });
+  if (seal) drawSlipSeal(ctx, seal, width - inset - 17, signatureY + 4, 34);
+  ctx.font = `11px ${titleFont}`;
+  ctx.fillStyle = token('--slip-watermark');
+  ctx.textAlign = 'left';
+  ctx.fillText(data.watermark, inset, height - 23, width - 2 * inset);
+  return canvas;
 }
 
 /**
@@ -349,9 +412,19 @@ async function drawPoemSlip(data) {
     mark:    { size: W * 0.028, ls: 0.14, lh: 1.4,  weight: '400', font: fontTitle, color: token('--slip-watermark') }
   };
 
-  // 3. 列阵：右缘起逐列向左推移；系数合计 .84393 ≈ 内容宽 .844，满铺不留偏侧
-  let cursor = W - inset;   // 内容右缘，逐列向左
-  const gap = W * 0.01458;
+  // 先为正文、题名及落款预留列宽，剩余纸面分给列间距。
+  const lineCount = data.lines.filter(clauses => clauses.length).length;
+  const hasStanzaGap = data.lowerIndex > 0 && data.lines[data.lowerIndex]?.length > 0;
+  const hasSignature = Boolean(data.author || data.date);
+  const columnMetrics = [data.cipai && metric.cipai, data.tizhu && metric.tizhu].filter(Boolean);
+  const stanzaWidth = W * 0.05125;
+  const columnWidth = columnMetrics.reduce((sum, m) => sum + m.size * m.lh, 0)
+    + lineCount * metric.line.size * metric.line.lh
+    + (hasStanzaGap ? stanzaWidth : 0)
+    + (hasSignature ? metric.sealcol.size : 0);
+  const columnCount = columnMetrics.length + lineCount + Number(hasStanzaGap) + Number(hasSignature);
+  const gap = Math.max(0, Math.min(W * 0.01458, (W - 2 * inset - columnWidth) / Math.max(1, columnCount - 1)));
+  let cursor = W - inset;
   const ruleXs = [];
 
   const placeBox = (width, top, draw) => {
@@ -383,12 +456,12 @@ async function drawPoemSlip(data) {
 
   Array.prototype.forEach.call(data.lines, (clauses, i) => {
     if (!clauses.length) return;
-    if (i === data.lowerIndex && i > 0) placeGap(W * 0.05125);
+    if (i === data.lowerIndex && hasStanzaGap) placeGap(stanzaWidth);
     place(clauses, metric.line);
   });
 
   // 作者、日期占用原款印列；两列竖写，底部对齐
-  if (data.author || data.date) {
+  if (hasSignature) {
     const signWidth = metric.sign.size * metric.sign.lh;
     const dateWidth = metric.date.size * metric.date.lh;
     const signGap = W * 0.012;
