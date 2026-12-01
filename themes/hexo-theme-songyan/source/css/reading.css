@@ -239,7 +239,10 @@
   min-height: calc(100svh - var(--header-dock-height));
   display: flow-root;
 }
-.reading-page .post-ci__body-horizontal > .post-ci__verses > p { margin-bottom: var(--space-3); letter-spacing: var(--tracking-verse); }
+.reading-page .post-ci__body-horizontal > .post-ci__verses > p {
+  margin-bottom: var(--space-5);
+  letter-spacing: var(--tracking-verse);
+}
 .reading-page .post-ci__body-horizontal > .post-ci__verses > p[data-stanza-start] { margin-top: var(--ci-stanza-gap); }
 .reading-page .post-ci__body-horizontal > .post-signature--ci {
   margin-top: var(--space-10);

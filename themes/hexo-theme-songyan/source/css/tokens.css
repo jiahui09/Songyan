@@ -103,8 +103,8 @@
   --leading-sm: 1.5rem;
   --leading-body: 1.8;
   --leading-title: 1.3;
-  --leading-verse: 2;
-  --leading-verse-columns: 2.25;
+  --leading-verse: 2.25;
+  --leading-verse-columns: 2.1;
   --tracking-body: 0;
   --tracking-title: 0.04em;
   --tracking-display: 0.08em;
@@ -118,7 +118,7 @@
   --tracking-tag: var(--tracking-poetry-title);
   --font-date:    var(--font-title);  /* 日期统一汉字书写，随题字体 */
   --tracking-verse: 0.08em;  /* 诗句微疏，不影响连续阅读 */
-  --tracking-verse-vertical: 0.04em; /* 正文竖排收紧字距，保持行气 */
+  --tracking-verse-vertical: 0.24em; /* 竖列内适度拉开字距 */
 
   /* 间距尺寸 */
   --space-1:    0.25rem;    /* 4px */
@@ -134,7 +134,7 @@
   --space-20:   5rem;       /* 80px */
   --space-24:   6rem;       /* 96px */
   --ci-stanza-gap: 2.75rem; /* 44px：横排上下阕之间的过片留白 */
-  --ci-column-pitch: calc((var(--text-verse) * var(--leading-verse-columns) + var(--space-4)) * 1.12); /* 竖排列距增加 12%，字列居中，片内以留白分隔 */
+  --ci-column-pitch: calc(var(--text-verse) * var(--leading-verse-columns));
   --ci-stanza-column-gap: calc(var(--ci-column-pitch) / 2); /* 上下片之间留半列空白 */
 
   /* 边框圆角（克制微圆角，体现纸质方正感） */
@@ -145,7 +145,7 @@
   --container-max: 80rem;
   --prose-max:     58rem;    /* 桌面阅读版心，含左右内边距 */
   --stream-max:    60rem;    /* 首页列表与页头版心 */
-  --ci-column-height: 30rem; /* 词作竖排列高（桌面）：容二十字长句不折列 */
+  --ci-column-height: 34rem; /* 竖排二十字长句的列高上限 */
 
   /* 动效铁律（全站唯一一套物理时长与缓动） */
   --ease-ink:      cubic-bezier(0.22, 1, 0.36, 1);
