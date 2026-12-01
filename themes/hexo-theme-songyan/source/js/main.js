@@ -70,6 +70,7 @@ function initCylinderArchive() {
   let targetScrollPos = scrollPos;
   let yearScrollPos = YEARS.indexOf(nodes[Math.round(scrollPos)].year);
   let rafId = 0;
+  let lastFrameTime = performance.now();
   let wheelSnapTimer = null;
   let wheelAnchor = null;
   let wheelDirection = 0;
@@ -388,10 +389,13 @@ function initCylinderArchive() {
     });
   });
 
-  function tick() {
+  function tick(now) {
+    const elapsed = Math.max(0, Math.min(now - lastFrameTime, 50));
+    lastFrameTime = now;
+    const frameRatio = elapsed / (1000 / 60);
     const difference = targetScrollPos - scrollPos;
     if (Math.abs(difference) > 0.0005) {
-      scrollPos += difference * (isDragging ? 0.28 : 0.11);
+      scrollPos += difference * (1 - (isDragging ? 0.72 : 0.89) ** frameRatio);
       renderTimeline();
     } else if (scrollPos !== targetScrollPos) {
       scrollPos = targetScrollPos;
@@ -404,7 +408,7 @@ function initCylinderArchive() {
       const targetYearIdx = YEARS.indexOf(activePost.year);
       const yearDifference = targetYearIdx - yearScrollPos;
       if (Math.abs(yearDifference) > 0.0005) {
-        yearScrollPos = reduceMotion ? targetYearIdx : yearScrollPos + yearDifference * 0.1;
+        yearScrollPos = reduceMotion ? targetYearIdx : yearScrollPos + yearDifference * (1 - 0.9 ** frameRatio);
         renderYearRail();
       } else if (yearScrollPos !== targetYearIdx) {
         yearScrollPos = targetYearIdx;
@@ -414,6 +418,7 @@ function initCylinderArchive() {
     rafId = requestAnimationFrame(tick);
   }
   viewport.addEventListener('wheel', event => {
+    if (event.defaultPrevented || event.ctrlKey) return;
     event.preventDefault();
     const rawDelta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? metrics.height : 1;
@@ -597,11 +602,10 @@ function initCoverScroll() {
   }
 
   function nestedScroll(target, delta) {
-    for (let el = target instanceof Element ? target : null; el && el !== document.body; el = el.parentElement) {
-      if (el.matches('[data-chrono-rail]') && el.scrollWidth > el.clientWidth + 1) {
-        const end = el.scrollWidth - el.clientWidth;
-        if (delta > 0 ? el.scrollLeft > 1 : el.scrollLeft < end - 1) return true;
-      }
+    if (!(target instanceof Element)) return false;
+    // 时间轴自行消费滚轮，包含首尾节点和单篇归档。
+    if (target.closest('.archive-cylinder')) return true;
+    for (let el = target; el && el !== document.body; el = el.parentElement) {
       if (el.scrollHeight <= el.clientHeight + 1 || !/(auto|scroll)/.test(getComputedStyle(el).overflowY)) continue;
       if (delta > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0) return true;
     }

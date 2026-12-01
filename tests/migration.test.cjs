@@ -806,6 +806,22 @@ const pages = [
     assert.ok(archiveDocked.chronoBottom <= archiveDocked.viewport + 2, `timeline fits under header+title in one screen: ${JSON.stringify(archiveDocked)}`);
     assert.ok(parseFloat(archiveDocked.chronoTopToken) >= 6.5, 'docked archive reserves space above the upper rail');
 
+    const dockedScrollY = await desktopPage.evaluate(() => scrollY);
+    const archiveCylinder = desktopPage.locator('.archive-cylinder');
+    const timelineBounds = await archiveCylinder.boundingBox();
+    const initialIndex = Number(await archiveCylinder.getAttribute('data-active-index'));
+    await desktopPage.mouse.move(timelineBounds.x + timelineBounds.width / 2, timelineBounds.y + timelineBounds.height / 2);
+    await desktopPage.mouse.wheel(0, -600);
+    await desktopPage.waitForFunction(index => Number(document.querySelector('.archive-cylinder').dataset.activeIndex) === index, initialIndex - 1);
+    await desktopPage.waitForTimeout(200);
+    assert.equal(await desktopPage.evaluate(() => scrollY), dockedScrollY, 'reverse wheel over the timeline navigates articles without returning to the cover');
+    await desktopPage.mouse.wheel(0, 600);
+    await desktopPage.waitForFunction(index => Number(document.querySelector('.archive-cylinder').dataset.activeIndex) === index, initialIndex);
+    await desktopPage.waitForTimeout(200);
+    await desktopPage.mouse.wheel(0, 600);
+    await desktopPage.waitForTimeout(250);
+    assert.equal(await desktopPage.evaluate(() => scrollY), dockedScrollY, 'wheel at the timeline boundary keeps the page in place');
+
     // 归档恢复统一页脚，时间轴与页脚之间不留整屏离场空白。
     const archiveEnd = await desktopPage.evaluate(async () => {
       const exit = document.querySelector('.archive-exit-space');
@@ -1044,7 +1060,7 @@ const pages = [
         metaOpacity: meta ? Number(getComputedStyle(meta).opacity) : 1,
         metaVisibility: meta ? getComputedStyle(meta).visibility : 'visible',
         titleSize: parseFloat(getComputedStyle(title).fontSize),
-        commentsMount: Boolean(document.getElementById('gitalk-container'))
+        commentsAssets: document.querySelectorAll('#gitalk-container, script[src*="gitalk"], link[href*="gitalk"]').length
       };
     });
     assert.equal(readingEssayDocked.epiOpacity, 1, 'caption remains visible when docked');
@@ -1054,7 +1070,7 @@ const pages = [
     assert.ok(readingEssayDocked.metaOpacity < 0.05, 'essay author/date fade when docking into body');
     assert.equal(readingEssayDocked.metaVisibility, 'hidden');
     assert.ok(Math.abs(readingEssayDocked.titleSize - 40) < 0.1, 'essay title keeps the page-title scale when docked');
-    assert.equal(readingEssayDocked.commentsMount, false, 'gitalk stays off until configured');
+    assert.equal(readingEssayDocked.commentsAssets, 0, 'article contains no Gitalk mount or assets');
 
     // 独立页（关于）同款题头停靠，并可继续滑到页脚
     await desktopPage.goto(origin + prefix + '/about/');
